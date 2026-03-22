@@ -14,7 +14,7 @@ services:
     restart: always
     image: postgres:latest
     volumes:
-      - ./.database/postgres/data:/var/lib/postgresql/data
+      - ./.database/postgres:/var/lib/postgresql
     env_file:
       - .env
     ports:

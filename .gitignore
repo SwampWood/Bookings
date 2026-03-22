@@ -26,3 +26,4 @@ vendor/
 .vscode/
 
 .DS_Store
+.database/

@@ -1,5 +1,7 @@
 package service
 
+import "github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
+
 type Room interface {
 }
 
@@ -19,6 +21,6 @@ type Service struct {
 	Booking
 }
 
-func NewService() *Service {
+func NewService(repo *repository.Repository) *Service {
 	return &Service{}
 }
