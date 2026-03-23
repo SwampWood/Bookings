@@ -12,7 +12,13 @@ import (
 
 func main() {
 	config := config.LoadConfig()
-	repo := repository.NewRepository()
+
+	db, err := repository.NewPostgressDB(config)
+	if err != nil {
+		log.Fatalf("Failed to initialize db: %s", err.Error())
+	}
+
+	repo := repository.NewRepository(db)
 	services := service.NewService(repo)
 	handlers := handler.NewHandler(services)
 	srvr := new(server.Server)
