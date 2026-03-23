@@ -12,6 +12,7 @@ type Authorization interface {
 
 type Room interface {
 	CreateRoom(room models.Room) (int, error)
+	GetRooms() ([]models.Room, error)
 }
 
 type Schedule interface {

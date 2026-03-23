@@ -24,3 +24,10 @@ func (repo *RoomPostgres) Create(room models.Room) (int, error) {
 	}
 	return id, nil
 }
+
+func (repo *RoomPostgres) GetAll() ([]models.Room, error) {
+	var rooms []models.Room
+	getRoomsQuery := fmt.Sprintf("SELECT id, name, description, capacity, created_at FROM %s", tableRooms)
+	err := repo.db.Select(&rooms, getRoomsQuery)
+	return rooms, err
+}

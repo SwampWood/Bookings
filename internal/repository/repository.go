@@ -14,6 +14,7 @@ const (
 
 type Room interface {
 	Create(models.Room) (int, error)
+	GetAll() ([]models.Room, error)
 }
 
 type Schedule interface {
