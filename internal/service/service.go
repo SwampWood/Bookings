@@ -11,11 +11,12 @@ type Authorization interface {
 }
 
 type Room interface {
-	CreateRoom(room models.Room) (int, error)
+	CreateRoom(room models.Room) (string, error)
 	GetRooms() ([]models.Room, error)
 }
 
 type Schedule interface {
+	CreateSchedule(string, models.Schedule) (models.Schedule, error)
 }
 
 type Slot interface {
@@ -36,5 +37,6 @@ func NewService(repo *repository.Repository, jwtSecret string) *Service {
 	return &Service{
 		Authorization: NewAuthService(jwtSecret),
 		Room:          NewRoomsService(repo),
+		Schedule:      NewScheduleService(repo),
 	}
 }

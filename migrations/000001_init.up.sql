@@ -6,7 +6,7 @@ CREATE TABLE users (
 );
 
 CREATE TABLE rooms (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     description TEXT,
     capacity INT,
@@ -14,8 +14,8 @@ CREATE TABLE rooms (
 );
 
 CREATE TABLE schedules (
-    id SERIAL PRIMARY KEY,
-    room_id INT NOT NULL UNIQUE REFERENCES rooms(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
     days_of_week INT[] NOT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
@@ -23,16 +23,16 @@ CREATE TABLE schedules (
 );
 
 CREATE TABLE slots (
-    id SERIAL PRIMARY KEY,
-    room_id INT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
     start_time TIMESTAMPTZ NOT NULL,
     end_time TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE bookings (
-    id SERIAL PRIMARY KEY,
-    slot_id INT NOT NULL REFERENCES slots(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slot_id UUID NOT NULL REFERENCES slots(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status VARCHAR(10) NOT NULL CHECK (status IN ('active', 'cancelled')),
     conference_link VARCHAR(255),

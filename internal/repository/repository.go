@@ -13,11 +13,12 @@ const (
 )
 
 type Room interface {
-	Create(models.Room) (int, error)
+	Create(models.Room) (string, error)
 	GetAll() ([]models.Room, error)
 }
 
 type Schedule interface {
+	CreateSchedule(string, models.Schedule) (models.Schedule, error)
 }
 
 type Slot interface {
@@ -35,6 +36,7 @@ type Repository struct {
 
 func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
-		Room: NewRoomPostgres(db),
+		Room:     NewRoomPostgres(db),
+		Schedule: NewSchedulePostgres(db),
 	}
 }

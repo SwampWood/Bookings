@@ -7,7 +7,7 @@ import (
 
 func (h *Handler) dummyLogin(ctx *gin.Context) {
 	var input models.DummyLoginRequest
-	if err := ctx.BindJSON(&input); err != nil {
+	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(400, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",

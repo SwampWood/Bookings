@@ -13,10 +13,22 @@ func NewRoomsService(repo repository.Room) *RoomsService {
 	return &RoomsService{repo: repo}
 }
 
-func (service *RoomsService) CreateRoom(room models.Room) (int, error) {
+func (service *RoomsService) CreateRoom(room models.Room) (string, error) {
 	return service.repo.Create(room)
 }
 
 func (service *RoomsService) GetRooms() ([]models.Room, error) {
 	return service.repo.GetAll()
+}
+
+type ScheduleService struct {
+	repo repository.Schedule
+}
+
+func NewScheduleService(repo repository.Schedule) *ScheduleService {
+	return &ScheduleService{repo: repo}
+}
+
+func (service *ScheduleService) CreateSchedule(roomId string, schedule models.Schedule) (models.Schedule, error) {
+	return service.repo.CreateSchedule(roomId, schedule)
 }
