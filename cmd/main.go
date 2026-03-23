@@ -19,7 +19,7 @@ func main() {
 	}
 
 	repo := repository.NewRepository(db)
-	services := service.NewService(repo)
+	services := service.NewService(repo, config.JWTSecret)
 	handlers := handler.NewHandler(services)
 	srvr := new(server.Server)
 	if err := srvr.Run(config.ServerPort, handlers.InitRoutes()); err != nil {
