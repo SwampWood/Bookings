@@ -1,5 +1,5 @@
 CREATE TABLE users (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) NOT NULL UNIQUE,
     role VARCHAR(10) NOT NULL CHECK (role IN ('admin', 'user')),
     created_at TIMESTAMPTZ DEFAULT NOW()
@@ -33,7 +33,7 @@ CREATE TABLE slots (
 CREATE TABLE bookings (
     id SERIAL PRIMARY KEY,
     slot_id INT NOT NULL REFERENCES slots(id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status VARCHAR(10) NOT NULL CHECK (status IN ('active', 'cancelled')),
     conference_link VARCHAR(255),
     created_at TIMESTAMPTZ DEFAULT NOW()

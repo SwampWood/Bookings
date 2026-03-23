@@ -1,8 +1,19 @@
 package repository
 
-import "github.com/jmoiron/sqlx"
+import (
+	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
+	"github.com/jmoiron/sqlx"
+)
+
+const (
+	tableRooms     = "rooms"
+	tableSchedules = "schedules"
+	tableSlots     = "slots"
+	tableBookings  = "bookings"
+)
 
 type Room interface {
+	Create(models.Room) (int, error)
 }
 
 type Schedule interface {
@@ -22,5 +33,7 @@ type Repository struct {
 }
 
 func NewRepository(db *sqlx.DB) *Repository {
-	return &Repository{}
+	return &Repository{
+		Room: NewRoomPostgres(db),
+	}
 }

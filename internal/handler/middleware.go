@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -50,14 +51,15 @@ func (h *Handler) authValidate(ctx *gin.Context) {
 	ctx.Set("role", role)
 }
 
-func (h *Handler) requireRole(role string) gin.HandlerFunc {
+func (h *Handler) requireRole(roleRequired string) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		role, ok := ctx.Get("role")
-		if !ok || role != role {
+		log.Println("Role given: ")
+		if !ok || role != roleRequired {
 			ctx.AbortWithStatusJSON(403, gin.H{
 				"error": gin.H{
 					"code":    "FORBIDDEN",
-					"message": fmt.Sprintf("%s role required", role),
+					"message": fmt.Sprintf("%s role required", roleRequired),
 				},
 			})
 			return
