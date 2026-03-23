@@ -20,24 +20,29 @@ func (h *Handler) InitRoutes() *gin.Engine {
 
 	router.POST("/dummyLogin", h.dummyLogin)
 
-	rooms := router.Group("/rooms")
+	rooms := router.Group("/rooms", h.authValidate)
 	{
 		rooms.GET("/list", h.getRooms)
-		rooms.POST("/create", h.createRoom)
+		rooms.POST("/create", h.requireRole("admin"), h.createRoom)
 
 		roomsWithId := rooms.Group("/:roomId")
 		{
-			roomsWithId.POST("/schedule/create", h.createSchedule)
+			roomsWithId.POST("/schedule/create", h.requireRole("admin"), h.createSchedule)
 			roomsWithId.GET("/slots/list", h.getSlots)
 		}
 	}
 
-	bookings := router.Group("/bookings")
+	bookings := router.Group("/bookings", h.authValidate)
 	{
-		bookings.GET("/list", h.getBookings)
-		bookings.POST("/create", h.createBooking)
-		bookings.GET("/my", h.myBookings)
-		bookings.POST("/:bookingID/cancel", h.cancelBooking)
+		bookings.GET("/list", h.requireRole("admin"), h.getBookings)
+		bookings.POST("/create", h.requireRole("user"), h.createBooking)
+		bookings.GET("/my", h.requireRole("user"), h.myBookings)
+		bookings.POST("/:bookingID/cancel", h.requireRole("user"), h.cancelBooking)
+	}
+
+	auth := router.Group("/", h.authValidate)
+	{
+		auth.GET("/ping", h.ping)
 	}
 
 	return router

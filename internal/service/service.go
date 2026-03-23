@@ -3,7 +3,8 @@ package service
 import "github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
 
 type Authorization interface {
-	GenerateToken(userId string) (string, error)
+	GenerateToken(role string) (string, error)
+	ParseToken(token string) (string, string, error)
 }
 
 type Room interface {
@@ -19,7 +20,7 @@ type Booking interface {
 }
 
 type Service struct {
-	Auth Authorization
+	Authorization
 	Room
 	Schedule
 	Slot
@@ -27,5 +28,5 @@ type Service struct {
 }
 
 func NewService(repo *repository.Repository, jwtSecret string) *Service {
-	return &Service{Auth: NewAuthService(jwtSecret)}
+	return &Service{Authorization: NewAuthService(jwtSecret)}
 }

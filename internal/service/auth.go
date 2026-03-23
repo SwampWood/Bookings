@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -36,4 +37,32 @@ func dummyId(role string) string {
 	}
 
 	return userId
+}
+
+func (service *AuthService) ParseToken(jwtToken string) (string, string, error) {
+	token, err := jwt.Parse(jwtToken, func(token *jwt.Token) (any, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("invalid signing method")
+		}
+		return []byte(service.secret), nil
+	})
+	if err != nil {
+		return "", "", err
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return "", "", errors.New("invalid token claims")
+	}
+
+	userId, ok := claims["user_id"].(string)
+	if !ok {
+		return "", "", errors.New("invalid token claims")
+	}
+
+	role, ok := claims["role"].(string)
+	if !ok {
+		return "", "", errors.New("invalid token claims")
+	}
+	return userId, role, nil
 }
