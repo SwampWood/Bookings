@@ -95,10 +95,29 @@ func (repo *BookingPostgres) GetRelevantBookingsByUser(userId string) ([]models.
 	getBookingsQuery := fmt.Sprintf(`
 		SELECT b.id, b.slot_id, b.user_id, b.status, b.created_at FROM %s b
 		JOIN %s s ON b.slot_id = s.id
-		WHERE user_id = $1 AND b.status = 'active' AND s.start_time >= NOW()
+		WHERE user_id = $1 AND s.start_time >= NOW()
 		ORDER BY s.start_time
 	`, tableBookings, tableSlots)
 	var result []models.Booking
 	err := repo.db.Select(&result, getBookingsQuery, userId)
+	return result, err
+}
+
+func (repo *BookingPostgres) GetBookingsCount() (int, error) {
+	getCountQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s", tableBookings)
+	var total int
+	err := repo.db.QueryRowx(getCountQuery).Scan(&total)
+	return total, err
+}
+
+func (repo *BookingPostgres) GetBookingsPaginated(pagination models.Pagination) ([]models.Booking, error) {
+	getBookingsQuery := fmt.Sprintf(`
+		SELECT id, slot_id, user_id, status, created_at FROM %s
+		ORDER BY created_at DESC
+		LIMIT  $1
+		OFFSET $2
+	`, tableBookings)
+	var result []models.Booking
+	err := repo.db.Select(&result, getBookingsQuery, pagination.PageSize, (pagination.Page-1)*pagination.PageSize)
 	return result, err
 }

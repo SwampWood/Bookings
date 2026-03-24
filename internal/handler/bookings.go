@@ -3,14 +3,98 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
 	"github.com/gin-gonic/gin"
 )
 
-func (h *Handler) getBookings(ctx *gin.Context) {
+const (
+	defaultPage = 1
+	maxSize     = 100
+	defaultSize = 20
+)
 
+func (h *Handler) getBookings(ctx *gin.Context) {
+	pagination, ok := h.formPagination(ctx)
+	if !ok {
+		return
+	}
+
+	bookings, err := h.services.Booking.GetBookings(pagination)
+	if err != nil {
+		ctx.JSON(500, gin.H{
+			"error": gin.H{
+				"code":    "INTERNAL_ERROR",
+				"message": fmt.Sprintf("internal server error: %s", err.Error()),
+			},
+		})
+		return
+	}
+
+	if bookings == nil {
+		bookings = make([]models.Booking, 0)
+	}
+
+	ctx.JSON(200, gin.H{
+		"bookings":   bookings,
+		"pagination": pagination,
+	})
+}
+
+func (h *Handler) formPagination(ctx *gin.Context) (models.Pagination, bool) {
+	var page, pageSize int
+	var err error
+
+	pageStr := ctx.Query("page")
+	if pageStr == "" {
+		page = defaultPage
+	} else {
+		page, err = strconv.Atoi(pageStr)
+		if err != nil {
+			ctx.JSON(400, gin.H{
+				"error": gin.H{
+					"code":    "INVALID_REQUEST",
+					"message": "page param is malformed",
+				},
+			})
+			return models.Pagination{}, false
+		}
+	}
+
+	sizeStr := ctx.Query("pageSize")
+	if sizeStr == "" {
+		pageSize = defaultSize
+	} else {
+		pageSize, err = strconv.Atoi(sizeStr)
+		if err != nil || pageSize > maxSize {
+			ctx.JSON(400, gin.H{
+				"error": gin.H{
+					"code":    "INVALID_REQUEST",
+					"message": "pageSize param is malformed",
+				},
+			})
+			return models.Pagination{}, false
+		}
+	}
+
+	totalBookings, err := h.services.Booking.GetBookingsCount()
+	if err != nil {
+		ctx.JSON(500, gin.H{
+			"error": gin.H{
+				"code":    "INTERNAL_ERROR",
+				"message": fmt.Sprintf("internal server error: %s", err.Error()),
+			},
+		})
+		return models.Pagination{}, false
+	}
+
+	return models.Pagination{
+		Page:     page,
+		PageSize: pageSize,
+		Total:    totalBookings,
+	}, true
 }
 
 func (h *Handler) createBooking(ctx *gin.Context) {

@@ -13,8 +13,12 @@ func NewBookingService(repo repository.Booking) *BookingService {
 	return &BookingService{repo: repo}
 }
 
-func (service *BookingService) GetBookings() ([]models.Booking, error) {
-	return []models.Booking{}, nil
+func (service *BookingService) GetBookings(pagination models.Pagination) ([]models.Booking, error) {
+	return service.repo.GetBookingsPaginated(pagination)
+}
+
+func (service *BookingService) GetBookingsCount() (int, error) {
+	return service.repo.GetBookingsCount()
 }
 
 func (service *BookingService) CreateBooking(booking models.Booking) (models.Booking, error) {

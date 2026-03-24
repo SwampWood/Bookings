@@ -34,6 +34,8 @@ type Booking interface {
 	CheckBookingOwnership(*sqlx.Tx, string, string) error
 	CancelBooking(*sqlx.Tx, string) (models.Booking, error)
 	GetRelevantBookingsByUser(string) ([]models.Booking, error)
+	GetBookingsCount() (int, error)
+	GetBookingsPaginated(models.Pagination) ([]models.Booking, error)
 }
 
 type Repository struct {

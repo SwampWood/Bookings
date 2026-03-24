@@ -27,7 +27,8 @@ type Slot interface {
 
 type Booking interface {
 	CreateBooking(models.Booking) (models.Booking, error)
-	GetBookings() ([]models.Booking, error)
+	GetBookingsCount() (int, error)
+	GetBookings(models.Pagination) ([]models.Booking, error)
 	GetBookingsByUser(string) ([]models.Booking, error)
 	CancelBooking(string, string) (models.Booking, error)
 }
