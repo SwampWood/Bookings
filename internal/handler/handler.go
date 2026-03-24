@@ -40,10 +40,9 @@ func (h *Handler) InitRoutes() *gin.Engine {
 		bookings.POST("/:bookingId/cancel", h.requireRole("user"), h.cancelBooking)
 	}
 
-	auth := router.Group("/", h.authValidate)
-	{
-		auth.GET("/ping", h.ping)
-	}
+	router.Any("/_info", func(ctx *gin.Context) {
+		ctx.String(200, "OK")
+	})
 
 	return router
 }

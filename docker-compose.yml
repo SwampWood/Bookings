@@ -1,21 +1,30 @@
+x-common-env: &common-env
+  POSTGRES_USER: booker
+  POSTGRES_PASSWORD: password123
+  POSTGRES_DB: booker_db
+
 services:
   booker:
     container_name: booker
     build: ./
     ports:
       - "8080:8080"
-    env_file:
-      - .env
+    environment:
+      DATABASE_URL: postgres://booker:password123@database:5432/booker_db?sslmode=disable
+      JWT_SECRET: your-secret
+      SERVER_PORT: 8080
+      <<: *common-env
     depends_on:
       - database
-    command: ./wait-for-postgres.sh database ./booker
+    command: ./wait-for-postgres.sh database ./entrypoint.sh
 
   database:
     restart: always
     image: postgres:latest
     volumes:
       - ./.database/postgres:/var/lib/postgresql
-    env_file:
-      - .env
+    environment:
+      <<: *common-env
+      DB_PASSWORD: password123
     ports:
       - "5432:5432"
