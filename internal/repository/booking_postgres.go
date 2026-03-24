@@ -25,7 +25,7 @@ func (repo *BookingPostgres) BeginTx() (*sqlx.Tx, error) {
 func (repo *BookingPostgres) CheckSlotFree(tx *sqlx.Tx, slotId string) error {
 	var startTime time.Time
 	getStartQuery := fmt.Sprintf("SELECT start_time FROM %s WHERE id = $1", tableSlots)
-	err := tx.QueryRow(getStartQuery, slotId).Scan(&startTime)
+	err := tx.QueryRowx(getStartQuery, slotId).Scan(&startTime)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrSlotNotFound
 	}
@@ -39,7 +39,7 @@ func (repo *BookingPostgres) CheckSlotFree(tx *sqlx.Tx, slotId string) error {
 
 	var slotTaken bool
 	getBookingQuery := fmt.Sprintf("SELECT EXISTS(SELECT status FROM %s WHERE slot_id = $1 AND status = 'active')", tableBookings)
-	err = tx.QueryRow(getBookingQuery, slotId).Scan(&slotTaken)
+	err = tx.QueryRowx(getBookingQuery, slotId).Scan(&slotTaken)
 	if err != nil {
 		return err
 	}
@@ -55,10 +55,38 @@ func (repo *BookingPostgres) CreateBooking(tx *sqlx.Tx, input models.Booking) (m
 		VALUES ($1, $2, 'active')
 		RETURNING id, slot_id, user_id, status, created_at`, tableBookings)
 	var result models.Booking
-	err := tx.QueryRow(createBookingQuery, input.SlotId, input.UserId).Scan(&result.Id, &result.SlotId, &result.UserId, &result.Status, &result.CreatedAt)
+	err := tx.QueryRowx(createBookingQuery, input.SlotId, input.UserId).StructScan(&result)
 	return result, err
 }
 
 func (repo *BookingPostgres) CheckBookingOwnership(tx *sqlx.Tx, bookingId, userId string) error {
+	bookingOwnershipQuery := fmt.Sprintf("SELECT user_id FROM %s WHERE id = $1", tableBookings)
+	var existingUserId string
+	err := tx.QueryRowx(bookingOwnershipQuery, bookingId).Scan(&existingUserId)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrBookingNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if userId != existingUserId {
+		return ErrForbidden
+	}
+	return nil
+}
 
+func (repo *BookingPostgres) CancelBooking(tx *sqlx.Tx, bookingId string) (models.Booking, error) {
+	createBookingQuery := fmt.Sprintf(`
+		UPDATE %s
+		SET status = 'cancelled'
+		WHERE id = $1
+		RETURNING id, slot_id, user_id, status, created_at`, tableBookings)
+	var result models.Booking
+	err := tx.QueryRowx(createBookingQuery, bookingId).StructScan(&result)
+	if errors.Is(err, sql.ErrNoRows) {
+		// for idempotency
+		getBookingQuery := fmt.Sprintf("SELECT id, slot_id, user_id, status, created_at FROM %s WHERE id = $1", tableBookings)
+		err = tx.QueryRowx(getBookingQuery, bookingId).StructScan(&result)
+	}
+	return result, err
 }

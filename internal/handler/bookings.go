@@ -64,5 +64,37 @@ func (h *Handler) myBookings(ctx *gin.Context) {
 }
 
 func (h *Handler) cancelBooking(ctx *gin.Context) {
+	userIdRaw, _ := ctx.Get("user_id")
+	userId := userIdRaw.(string)
+	bookingId := ctx.Param("bookingId")
+	booking, err := h.services.Booking.CancelBooking(bookingId, userId)
+	if err != nil {
+		if errors.Is(err, repository.ErrForbidden) {
+			ctx.JSON(403, gin.H{
+				"error": gin.H{
+					"code":    "FORBIDDEN",
+					"message": err.Error(),
+				},
+			})
+		} else if errors.Is(err, repository.ErrBookingNotFound) {
+			ctx.JSON(404, gin.H{
+				"error": gin.H{
+					"code":    "BOOKING_NOT_FOUND",
+					"message": "booking not found",
+				},
+			})
+		} else {
+			ctx.JSON(500, gin.H{
+				"error": gin.H{
+					"code":    "INTERNAL_ERROR",
+					"message": fmt.Sprintf("internal server error: %s", err.Error()),
+				},
+			})
+		}
+		return
+	}
 
+	ctx.JSON(201, gin.H{
+		"booking": booking,
+	})
 }

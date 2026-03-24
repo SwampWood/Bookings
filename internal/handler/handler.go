@@ -37,7 +37,7 @@ func (h *Handler) InitRoutes() *gin.Engine {
 		bookings.GET("/list", h.requireRole("admin"), h.getBookings)
 		bookings.POST("/create", h.requireRole("user"), h.createBooking)
 		bookings.GET("/my", h.requireRole("user"), h.myBookings)
-		bookings.POST("/:bookingID/cancel", h.requireRole("user"), h.cancelBooking)
+		bookings.POST("/:bookingId/cancel", h.requireRole("user"), h.cancelBooking)
 	}
 
 	auth := router.Group("/", h.authValidate)

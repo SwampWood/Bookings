@@ -21,7 +21,7 @@ func NewSchedulePostgres(db *sqlx.DB) *SchedulePostgres {
 
 func (repo *SchedulePostgres) CreateSchedule(roomId string, schedule models.Schedule) (models.Schedule, error) {
 	createScheduleQuery := fmt.Sprintf("INSERT INTO %s (room_id, days_of_week, start_time, end_time) VALUES ($1, $2, $3, $4) RETURNING id, room_id, days_of_week, start_time, end_time, created_at", tableSchedules)
-	row := repo.db.QueryRow(createScheduleQuery, roomId, schedule.DaysOfWeek, schedule.StartTime, schedule.EndTime)
+	row := repo.db.QueryRowx(createScheduleQuery, roomId, schedule.DaysOfWeek, schedule.StartTime, schedule.EndTime)
 
 	var result models.Schedule
 	var days string

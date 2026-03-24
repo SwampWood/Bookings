@@ -28,7 +28,7 @@ func (repo *SlotPostgres) ensureSlotsExist(roomId string, date time.Time) error 
 	// check that room exists
 	var roomExists bool
 	existsRoomQuery := fmt.Sprintf("SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1)", tableRooms)
-	err := repo.db.QueryRow(existsRoomQuery, roomId).Scan(&roomExists)
+	err := repo.db.QueryRowx(existsRoomQuery, roomId).Scan(&roomExists)
 	if err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (repo *SlotPostgres) ensureSlotsExist(roomId string, date time.Time) error 
 	// get schedule
 	var daysOfWeek, startTimeStr, endTimeStr string
 	getScheduleQuery := fmt.Sprintf("SELECT days_of_week, start_time, end_time FROM %s WHERE room_id = $1", tableSchedules)
-	err = repo.db.QueryRow(getScheduleQuery, roomId).Scan(&daysOfWeek, &startTimeStr, &endTimeStr)
+	err = repo.db.QueryRowx(getScheduleQuery, roomId).Scan(&daysOfWeek, &startTimeStr, &endTimeStr)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -59,7 +59,7 @@ func (repo *SlotPostgres) ensureSlotsExist(roomId string, date time.Time) error 
 	// check if slots exist
 	var slotsExists bool
 	existsSlotsQuery := fmt.Sprintf("SELECT EXISTS(SELECT 1 FROM %s WHERE room_id = $1 AND start_time >= $2 AND end_time < $2 + INTERVAL '1 day')", tableSlots)
-	err = repo.db.QueryRow(existsSlotsQuery, roomId, date).Scan(&slotsExists)
+	err = repo.db.QueryRowx(existsSlotsQuery, roomId, date).Scan(&slotsExists)
 	if err != nil {
 		return err
 	}

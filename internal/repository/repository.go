@@ -31,6 +31,8 @@ type Booking interface {
 	BeginTx() (*sqlx.Tx, error)
 	CheckSlotFree(*sqlx.Tx, string) error
 	CreateBooking(*sqlx.Tx, models.Booking) (models.Booking, error)
+	CheckBookingOwnership(*sqlx.Tx, string, string) error
+	CancelBooking(*sqlx.Tx, string) (models.Booking, error)
 }
 
 type Repository struct {
