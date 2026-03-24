@@ -22,7 +22,7 @@ func (repo *RoomPostgres) Create(room models.Room) (string, error) {
 	return id, err
 }
 
-func (repo *RoomPostgres) GetAll() ([]models.Room, error) {
+func (repo *RoomPostgres) GetAllRooms() ([]models.Room, error) {
 	var rooms []models.Room
 	getRoomsQuery := fmt.Sprintf("SELECT id, name, description, capacity, created_at FROM %s", tableRooms)
 	err := repo.db.Select(&rooms, getRoomsQuery)

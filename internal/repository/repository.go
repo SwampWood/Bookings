@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"time"
+
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
 	"github.com/jmoiron/sqlx"
 )
@@ -14,7 +16,7 @@ const (
 
 type Room interface {
 	Create(models.Room) (string, error)
-	GetAll() ([]models.Room, error)
+	GetAllRooms() ([]models.Room, error)
 }
 
 type Schedule interface {
@@ -22,6 +24,7 @@ type Schedule interface {
 }
 
 type Slot interface {
+	GetAllSlots(string, time.Time) ([]models.Slot, error)
 }
 
 type Booking interface {
@@ -38,5 +41,6 @@ func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
 		Room:     NewRoomPostgres(db),
 		Schedule: NewSchedulePostgres(db),
+		Slot:     NewSlotPostgres(db),
 	}
 }

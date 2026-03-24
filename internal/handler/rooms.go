@@ -3,12 +3,17 @@ package handler
 import (
 	"errors"
 	"fmt"
-	"log"
 	"regexp"
+	"time"
 
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
-	"github.com/avito-internships/test-backend-1-SwampWood/internal/service"
+	"github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
 	"github.com/gin-gonic/gin"
+)
+
+var (
+	timeRegex      = `^([01][0-9]|2[0-3]):[0-5][0-9]$`
+	exampleISO8601 = "2006-01-02"
 )
 
 type getRoomsResponse struct {
@@ -25,6 +30,10 @@ func (h *Handler) getRooms(ctx *gin.Context) {
 			},
 		})
 		return
+	}
+
+	if rooms == nil {
+		rooms = make([]models.Room, 0)
 	}
 
 	ctx.JSON(200, getRoomsResponse{
@@ -87,17 +96,16 @@ func (h *Handler) createSchedule(ctx *gin.Context) {
 		return
 	}
 
-	log.Printf("Creating schedule for room: %s", roomId)
 	schedule, err := h.services.Schedule.CreateSchedule(roomId, input)
 	if err != nil {
-		if errors.Is(err, service.ErrRoomNotFound) {
+		if errors.Is(err, repository.ErrRoomNotFound) {
 			ctx.JSON(404, gin.H{
 				"error": gin.H{
 					"code":    "ROOM_NOT_FOUND",
 					"message": "room not found",
 				},
 			})
-		} else if errors.Is(err, service.ErrScheduleExists) {
+		} else if errors.Is(err, repository.ErrScheduleExists) {
 			ctx.JSON(409, gin.H{
 				"error": gin.H{
 					"code":    "SCHEDULE_EXISTS",
@@ -152,10 +160,77 @@ func validateSchedule(input models.Schedule, ctx *gin.Context) error {
 }
 
 func isValidTime(time string) bool {
-	matched, _ := regexp.MatchString(`^([01][0-9]|2[0-3]):[0-5][0-9]$`, time)
+	matched, _ := regexp.MatchString(timeRegex, time)
 	return matched
 }
 
 func (h *Handler) getSlots(ctx *gin.Context) {
+	roomId := ctx.Param("roomId")
+	if roomId == "" {
+		ctx.JSON(400, gin.H{
+			"error": gin.H{
+				"code":    "INVALID_REQUEST",
+				"message": "roomId is required",
+			},
+		})
+		return
+	}
 
+	date := ctx.Query("date")
+	if date == "" {
+		ctx.JSON(400, gin.H{
+			"error": gin.H{
+				"code":    "INVALID_REQUEST",
+				"message": "date is required",
+			},
+		})
+		return
+	}
+
+	formattedDate, ok := isValidDate(date)
+	if !ok {
+		ctx.JSON(400, gin.H{
+			"error": gin.H{
+				"code":    "INVALID_REQUEST",
+				"message": "date must be in YYYY-MM-DD format",
+			},
+		})
+		return
+	}
+
+	slots, err := h.services.Slot.GetSlots(roomId, formattedDate)
+	if err != nil {
+		if errors.Is(err, repository.ErrRoomNotFound) {
+			ctx.JSON(404, gin.H{
+				"error": gin.H{
+					"code":    "ROOM_NOT_FOUND",
+					"message": "room not found",
+				},
+			})
+		} else {
+			ctx.JSON(500, gin.H{
+				"error": gin.H{
+					"code":    "INTERNAL_ERROR",
+					"message": fmt.Sprintf("internal server error: %s", err.Error()),
+				},
+			})
+		}
+		return
+	}
+
+	if slots == nil {
+		slots = make([]models.Slot, 0)
+	}
+
+	ctx.JSON(200, gin.H{
+		"slots": slots,
+	})
+}
+
+func isValidDate(date string) (time.Time, bool) {
+	resultingDate, err := time.Parse(exampleISO8601, date)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return resultingDate, true
 }

@@ -1,6 +1,8 @@
 package service
 
 import (
+	"time"
+
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
 	"github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
 )
@@ -20,6 +22,7 @@ type Schedule interface {
 }
 
 type Slot interface {
+	GetSlots(string, time.Time) ([]models.Slot, error)
 }
 
 type Booking interface {
@@ -38,5 +41,6 @@ func NewService(repo *repository.Repository, jwtSecret string) *Service {
 		Authorization: NewAuthService(jwtSecret),
 		Room:          NewRoomsService(repo),
 		Schedule:      NewScheduleService(repo),
+		Slot:          NewSlotService(repo),
 	}
 }

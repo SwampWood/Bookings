@@ -5,6 +5,11 @@ CREATE TABLE users (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+INSERT INTO users (id, email, role) VALUES
+    ('00000000-0000-0000-0000-000000000001', 'admin@example.com', 'admin'),
+    ('00000000-0000-0000-0000-000000000002', 'user@example.com', 'user')
+ON CONFLICT (id) DO NOTHING;
+
 CREATE TABLE rooms (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
@@ -15,7 +20,7 @@ CREATE TABLE rooms (
 
 CREATE TABLE schedules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    room_id UUID NOT NULL UNIQUE REFERENCES rooms(id) ON DELETE CASCADE,
     days_of_week INT[] NOT NULL,
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
