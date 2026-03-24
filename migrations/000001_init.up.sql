@@ -44,6 +44,7 @@ CREATE TABLE bookings (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX unique_active_booking ON bookings (slot_id) WHERE status = 'active';
 CREATE INDEX idx_slots_room_time ON slots(room_id, start_time);
 CREATE INDEX idx_bookings_user_status ON bookings(user_id, status);
 CREATE INDEX idx_bookings_slot ON bookings(slot_id);

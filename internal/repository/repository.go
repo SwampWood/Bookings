@@ -28,6 +28,9 @@ type Slot interface {
 }
 
 type Booking interface {
+	BeginTx() (*sqlx.Tx, error)
+	CheckSlotFree(*sqlx.Tx, string) error
+	CreateBooking(*sqlx.Tx, models.Booking) (models.Booking, error)
 }
 
 type Repository struct {
@@ -42,5 +45,6 @@ func NewRepository(db *sqlx.DB) *Repository {
 		Room:     NewRoomPostgres(db),
 		Schedule: NewSchedulePostgres(db),
 		Slot:     NewSlotPostgres(db),
+		Booking:  NewBookingPostgres(db),
 	}
 }

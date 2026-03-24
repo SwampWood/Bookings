@@ -26,6 +26,10 @@ type Slot interface {
 }
 
 type Booking interface {
+	CreateBooking(models.Booking) (models.Booking, error)
+	GetBookings() ([]models.Booking, error)
+	GetBookingsByUser(string) ([]models.Booking, error)
+	CancelBooking(string, string) (models.Booking, error)
 }
 
 type Service struct {
@@ -42,5 +46,6 @@ func NewService(repo *repository.Repository, jwtSecret string) *Service {
 		Room:          NewRoomsService(repo),
 		Schedule:      NewScheduleService(repo),
 		Slot:          NewSlotService(repo),
+		Booking:       NewBookingService(repo),
 	}
 }

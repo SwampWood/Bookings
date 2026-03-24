@@ -1,0 +1,64 @@
+package repository
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
+	"github.com/jmoiron/sqlx"
+)
+
+type BookingPostgres struct {
+	db *sqlx.DB
+}
+
+func NewBookingPostgres(db *sqlx.DB) *BookingPostgres {
+	return &BookingPostgres{db: db}
+}
+
+func (repo *BookingPostgres) BeginTx() (*sqlx.Tx, error) {
+	return repo.db.Beginx()
+}
+
+func (repo *BookingPostgres) CheckSlotFree(tx *sqlx.Tx, slotId string) error {
+	var startTime time.Time
+	getStartQuery := fmt.Sprintf("SELECT start_time FROM %s WHERE id = $1", tableSlots)
+	err := tx.QueryRow(getStartQuery, slotId).Scan(&startTime)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrSlotNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	if startTime.Compare(time.Now()) <= 0 {
+		return ErrSlotExpired
+	}
+
+	var slotTaken bool
+	getBookingQuery := fmt.Sprintf("SELECT EXISTS(SELECT status FROM %s WHERE slot_id = $1 AND status = 'active')", tableBookings)
+	err = tx.QueryRow(getBookingQuery, slotId).Scan(&slotTaken)
+	if err != nil {
+		return err
+	}
+	if slotTaken {
+		return ErrSlotBooked
+	}
+	return nil
+}
+
+func (repo *BookingPostgres) CreateBooking(tx *sqlx.Tx, input models.Booking) (models.Booking, error) {
+	createBookingQuery := fmt.Sprintf(`
+		INSERT INTO %s (slot_id, user_id, status)
+		VALUES ($1, $2, 'active')
+		RETURNING id, slot_id, user_id, status, created_at`, tableBookings)
+	var result models.Booking
+	err := tx.QueryRow(createBookingQuery, input.SlotId, input.UserId).Scan(&result.Id, &result.SlotId, &result.UserId, &result.Status, &result.CreatedAt)
+	return result, err
+}
+
+func (repo *BookingPostgres) CheckBookingOwnership(tx *sqlx.Tx, bookingId, userId string) error {
+
+}

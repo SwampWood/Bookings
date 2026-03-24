@@ -1,13 +1,62 @@
 package handler
 
-import "github.com/gin-gonic/gin"
+import (
+	"errors"
+	"fmt"
+
+	"github.com/avito-internships/test-backend-1-SwampWood/internal/models"
+	"github.com/avito-internships/test-backend-1-SwampWood/internal/repository"
+	"github.com/gin-gonic/gin"
+)
 
 func (h *Handler) getBookings(ctx *gin.Context) {
 
 }
 
 func (h *Handler) createBooking(ctx *gin.Context) {
+	userIdRaw, _ := ctx.Get("user_id")
+	var input models.Booking
+	if err := ctx.ShouldBindJSON(&input); err != nil {
+		ctx.JSON(400, gin.H{
+			"error": gin.H{
+				"code":    "INVALID_REQUEST",
+				"message": "invalid request body",
+			},
+		})
+		return
+	}
+	input.UserId = userIdRaw.(string)
 
+	booking, err := h.services.Booking.CreateBooking(input)
+	if err != nil {
+		if errors.Is(err, repository.ErrSlotNotFound) || errors.Is(err, repository.ErrSlotExpired) {
+			ctx.JSON(404, gin.H{
+				"error": gin.H{
+					"code":    "SLOT_NOT_FOUND",
+					"message": "slot not found",
+				},
+			})
+		} else if errors.Is(err, repository.ErrSlotBooked) {
+			ctx.JSON(409, gin.H{
+				"error": gin.H{
+					"code":    "SLOT_ALREADY_BOOKED",
+					"message": "booking for this slot already exists and isn't cancelled",
+				},
+			})
+		} else {
+			ctx.JSON(500, gin.H{
+				"error": gin.H{
+					"code":    "INTERNAL_ERROR",
+					"message": fmt.Sprintf("internal server error: %s", err.Error()),
+				},
+			})
+		}
+		return
+	}
+
+	ctx.JSON(201, gin.H{
+		"booking": booking,
+	})
 }
 
 func (h *Handler) myBookings(ctx *gin.Context) {
