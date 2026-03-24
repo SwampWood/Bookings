@@ -33,6 +33,7 @@ type Booking interface {
 	CreateBooking(*sqlx.Tx, models.Booking) (models.Booking, error)
 	CheckBookingOwnership(*sqlx.Tx, string, string) error
 	CancelBooking(*sqlx.Tx, string) (models.Booking, error)
+	GetRelevantBookingsByUser(string) ([]models.Booking, error)
 }
 
 type Repository struct {

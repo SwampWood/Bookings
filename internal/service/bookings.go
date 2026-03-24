@@ -39,7 +39,7 @@ func (service *BookingService) CreateBooking(booking models.Booking) (models.Boo
 }
 
 func (service *BookingService) GetBookingsByUser(userId string) ([]models.Booking, error) {
-	return []models.Booking{}, nil
+	return service.repo.GetRelevantBookingsByUser(userId)
 }
 
 func (service *BookingService) CancelBooking(bookingId, userId string) (models.Booking, error) {

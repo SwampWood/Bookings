@@ -60,7 +60,25 @@ func (h *Handler) createBooking(ctx *gin.Context) {
 }
 
 func (h *Handler) myBookings(ctx *gin.Context) {
+	userIdRaw, _ := ctx.Get("user_id")
+	userId := userIdRaw.(string)
+	bookings, err := h.services.Booking.GetBookingsByUser(userId)
+	if err != nil {
+		ctx.JSON(500, gin.H{
+			"error": gin.H{
+				"code":    "INTERNAL_ERROR",
+				"message": fmt.Sprintf("internal server error: %s", err.Error()),
+			},
+		})
+		return
+	}
 
+	if bookings == nil {
+		bookings = make([]models.Booking, 0)
+	}
+	ctx.JSON(200, gin.H{
+		"bookings": bookings,
+	})
 }
 
 func (h *Handler) cancelBooking(ctx *gin.Context) {

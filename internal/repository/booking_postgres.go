@@ -90,3 +90,15 @@ func (repo *BookingPostgres) CancelBooking(tx *sqlx.Tx, bookingId string) (model
 	}
 	return result, err
 }
+
+func (repo *BookingPostgres) GetRelevantBookingsByUser(userId string) ([]models.Booking, error) {
+	getBookingsQuery := fmt.Sprintf(`
+		SELECT b.id, b.slot_id, b.user_id, b.status, b.created_at FROM %s b
+		JOIN %s s ON b.slot_id = s.id
+		WHERE user_id = $1 AND b.status = 'active' AND s.start_time >= NOW()
+		ORDER BY s.start_time
+	`, tableBookings, tableSlots)
+	var result []models.Booking
+	err := repo.db.Select(&result, getBookingsQuery, userId)
+	return result, err
+}
