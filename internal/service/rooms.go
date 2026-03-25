@@ -15,7 +15,7 @@ func NewRoomsService(repo repository.Room) *RoomsService {
 	return &RoomsService{repo: repo}
 }
 
-func (service *RoomsService) CreateRoom(room models.Room) (string, error) {
+func (service *RoomsService) CreateRoom(room models.Room) (models.Room, error) {
 	return service.repo.Create(room)
 }
 

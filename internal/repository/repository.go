@@ -15,7 +15,7 @@ const (
 )
 
 type Room interface {
-	Create(models.Room) (string, error)
+	Create(models.Room) (models.Room, error)
 	GetAllRooms() ([]models.Room, error)
 }
 

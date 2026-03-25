@@ -53,7 +53,7 @@ func (h *Handler) createRoom(ctx *gin.Context) {
 		return
 	}
 
-	id, err := h.services.Room.CreateRoom(input)
+	room, err := h.services.Room.CreateRoom(input)
 	if err != nil {
 		ctx.JSON(500, gin.H{
 			"error": gin.H{
@@ -64,8 +64,8 @@ func (h *Handler) createRoom(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(200, gin.H{
-		"room_id": id,
+	ctx.JSON(201, gin.H{
+		"room": room,
 	})
 }
 

@@ -13,7 +13,7 @@ type Authorization interface {
 }
 
 type Room interface {
-	CreateRoom(room models.Room) (string, error)
+	CreateRoom(room models.Room) (models.Room, error)
 	GetRooms() ([]models.Room, error)
 }
 
