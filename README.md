@@ -9,6 +9,17 @@ docker-compose up --build
 
 Сервис будет доступен по адресу `http://localhost:8080`.
 
+## Тестирование
+
+### Юнит-тесты
+go test -cover ./internal/service/...
+
+# Интеграционные тесты
+go test -tags integration -v ./tests/...
+
+## Общее покрытие
+go test -tags integration -cover -coverpkg=./... -coverprofile=coverage.out ./tests/
+
 ## Детали реализации
 ### 1. Генерация слотов — on‑demand.
 

@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"time"
 
@@ -23,7 +24,7 @@ type getRoomsResponse struct {
 func (h *Handler) getRooms(ctx *gin.Context) {
 	rooms, err := h.services.Room.GetRooms()
 	if err != nil {
-		ctx.JSON(500, gin.H{
+		ctx.JSON(http.StatusInternalServerError, gin.H{
 			"error": gin.H{
 				"code":    "INTERNAL_ERROR",
 				"message": fmt.Sprintf("internal server error: %s", err.Error()),
@@ -36,7 +37,7 @@ func (h *Handler) getRooms(ctx *gin.Context) {
 		rooms = make([]models.Room, 0)
 	}
 
-	ctx.JSON(200, getRoomsResponse{
+	ctx.JSON(http.StatusOK, getRoomsResponse{
 		Data: rooms,
 	})
 }
@@ -44,7 +45,7 @@ func (h *Handler) getRooms(ctx *gin.Context) {
 func (h *Handler) createRoom(ctx *gin.Context) {
 	var input models.Room
 	if err := ctx.ShouldBindJSON(&input); err != nil {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "invalid request body",
@@ -55,7 +56,7 @@ func (h *Handler) createRoom(ctx *gin.Context) {
 
 	room, err := h.services.Room.CreateRoom(input)
 	if err != nil {
-		ctx.JSON(500, gin.H{
+		ctx.JSON(http.StatusInternalServerError, gin.H{
 			"error": gin.H{
 				"code":    "INTERNAL_ERROR",
 				"message": fmt.Sprintf("internal server error: %s", err.Error()),
@@ -64,7 +65,7 @@ func (h *Handler) createRoom(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, gin.H{
+	ctx.JSON(http.StatusCreated, gin.H{
 		"room": room,
 	})
 }
@@ -72,7 +73,7 @@ func (h *Handler) createRoom(ctx *gin.Context) {
 func (h *Handler) createSchedule(ctx *gin.Context) {
 	roomId := ctx.Param("roomId")
 	if roomId == "" {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "roomId is required",
@@ -83,7 +84,7 @@ func (h *Handler) createSchedule(ctx *gin.Context) {
 
 	var input models.Schedule
 	if err := ctx.ShouldBindJSON(&input); err != nil {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "invalid request body",
@@ -99,21 +100,21 @@ func (h *Handler) createSchedule(ctx *gin.Context) {
 	schedule, err := h.services.Schedule.CreateSchedule(roomId, input)
 	if err != nil {
 		if errors.Is(err, repository.ErrRoomNotFound) {
-			ctx.JSON(404, gin.H{
+			ctx.JSON(http.StatusNotFound, gin.H{
 				"error": gin.H{
 					"code":    "ROOM_NOT_FOUND",
 					"message": "room not found",
 				},
 			})
 		} else if errors.Is(err, repository.ErrScheduleExists) {
-			ctx.JSON(409, gin.H{
+			ctx.JSON(http.StatusConflict, gin.H{
 				"error": gin.H{
 					"code":    "SCHEDULE_EXISTS",
 					"message": "schedule for this room already exists and cannot be changed",
 				},
 			})
 		} else {
-			ctx.JSON(500, gin.H{
+			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"error": gin.H{
 					"code":    "INTERNAL_ERROR",
 					"message": fmt.Sprintf("internal server error: %s", err.Error()),
@@ -123,7 +124,7 @@ func (h *Handler) createSchedule(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, gin.H{
+	ctx.JSON(http.StatusCreated, gin.H{
 		"schedule": schedule,
 	})
 }
@@ -133,7 +134,7 @@ func validateSchedule(input models.Schedule, ctx *gin.Context) error {
 	seen := make(map[int]bool)
 	for _, day := range input.DaysOfWeek {
 		if day < 1 || day > 7 || seen[day] {
-			ctx.JSON(400, gin.H{
+			ctx.JSON(http.StatusBadRequest, gin.H{
 				"error": gin.H{
 					"code":    "INVALID_REQUEST",
 					"message": "invalid days_of_week format",
@@ -147,7 +148,7 @@ func validateSchedule(input models.Schedule, ctx *gin.Context) error {
 
 	// time validation
 	if !isValidTime(input.StartTime) || !isValidTime(input.EndTime) || input.StartTime >= input.EndTime {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "invalid time format",
@@ -167,7 +168,7 @@ func isValidTime(time string) bool {
 func (h *Handler) getSlots(ctx *gin.Context) {
 	roomId := ctx.Param("roomId")
 	if roomId == "" {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "roomId is required",
@@ -178,7 +179,7 @@ func (h *Handler) getSlots(ctx *gin.Context) {
 
 	date := ctx.Query("date")
 	if date == "" {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "date is required",
@@ -189,7 +190,7 @@ func (h *Handler) getSlots(ctx *gin.Context) {
 
 	formattedDate, ok := isValidDate(date)
 	if !ok {
-		ctx.JSON(400, gin.H{
+		ctx.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "INVALID_REQUEST",
 				"message": "date must be in YYYY-MM-DD format",
@@ -201,14 +202,14 @@ func (h *Handler) getSlots(ctx *gin.Context) {
 	slots, err := h.services.Slot.GetSlots(roomId, formattedDate)
 	if err != nil {
 		if errors.Is(err, repository.ErrRoomNotFound) {
-			ctx.JSON(404, gin.H{
+			ctx.JSON(http.StatusNotFound, gin.H{
 				"error": gin.H{
 					"code":    "ROOM_NOT_FOUND",
 					"message": "room not found",
 				},
 			})
 		} else {
-			ctx.JSON(500, gin.H{
+			ctx.JSON(http.StatusInternalServerError, gin.H{
 				"error": gin.H{
 					"code":    "INTERNAL_ERROR",
 					"message": fmt.Sprintf("internal server error: %s", err.Error()),
@@ -222,7 +223,7 @@ func (h *Handler) getSlots(ctx *gin.Context) {
 		slots = make([]models.Slot, 0)
 	}
 
-	ctx.JSON(200, gin.H{
+	ctx.JSON(http.StatusOK, gin.H{
 		"slots": slots,
 	})
 }

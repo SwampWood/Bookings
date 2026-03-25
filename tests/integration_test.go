@@ -126,6 +126,28 @@ func TestFullFlow_CancelBooking(t *testing.T) {
 	assert.Equal(t, "cancelled", cancelledBooking["status"])
 }
 
+func TestCreateBooking_OnAlreadyBookedSlot(t *testing.T) {
+	adminToken := getToken(t, "admin")
+	userToken := getToken(t, "user")
+
+	room := createRoom(t, adminToken, "Test Room", "", 10)
+
+	days := []int{1, 2, 3, 4, 5, 6, 7}
+	createSchedule(t, adminToken, room.Id, days, "09:00", "17:00")
+
+	tomorrow := time.Now().Add(24 * time.Hour).Format("2006-01-02")
+	slots := getSlots(t, userToken, room.Id, tomorrow)
+	require.NotEmpty(t, slots, "No slots generated")
+	slotID := slots[0].Id
+
+	booking1 := createBooking(t, userToken, slotID)
+	require.Equal(t, "active", booking1.Status)
+
+	secondBooking, err := attemptCreateBooking(t, userToken, slotID)
+	assert.Error(t, err)
+	assert.Nil(t, secondBooking)
+}
+
 // --- Вспомогательные функции ---
 
 func getToken(t *testing.T, role string) string {
@@ -227,6 +249,30 @@ func createBooking(t *testing.T, token, slotId string) models.Booking {
 	err := json.Unmarshal(w.Body.Bytes(), &resp)
 	require.NoError(t, err)
 	return resp.Booking
+}
+
+func attemptCreateBooking(t *testing.T, token, slotID string) (*models.Booking, error) {
+	body := map[string]string{"slotId": slotID}
+	jsonBody, _ := json.Marshal(body)
+
+	req := httptest.NewRequest("POST", "/bookings/create", bytes.NewBuffer(jsonBody))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	testRouter.ServeHTTP(w, req)
+
+	if w.Code != http.StatusCreated {
+		return nil, fmt.Errorf("unexpected status code: %d", w.Code)
+	}
+
+	var resp struct {
+		Booking models.Booking `json:"booking"`
+	}
+	err := json.Unmarshal(w.Body.Bytes(), &resp)
+	if err != nil {
+		return nil, err
+	}
+	return &resp.Booking, nil
 }
 
 func cancelBooking(t *testing.T, token, bookingId string) {
