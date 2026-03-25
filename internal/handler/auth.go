@@ -42,14 +42,3 @@ func (h *Handler) dummyLogin(ctx *gin.Context) {
 		"token": token,
 	})
 }
-
-func (h *Handler) ping(ctx *gin.Context) {
-	userID, _ := ctx.Get("user_id")
-	role, _ := ctx.Get("role")
-
-	ctx.JSON(200, gin.H{
-		"message": "pong",
-		"user_id": userID,
-		"role":    role,
-	})
-}

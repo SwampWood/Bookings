@@ -23,7 +23,15 @@ func (service *BookingService) GetBookingsCount() (int, error) {
 
 func (service *BookingService) CreateBooking(booking models.Booking) (models.Booking, error) {
 	tx, err := service.repo.BeginTx()
-	defer tx.Rollback()
+	if err != nil {
+		return models.Booking{}, err
+	}
+	defer func() {
+		if tx != nil {
+			tx.Rollback()
+		}
+	}()
+
 	if err != nil {
 		return models.Booking{}, err
 	}
@@ -38,7 +46,9 @@ func (service *BookingService) CreateBooking(booking models.Booking) (models.Boo
 		return models.Booking{}, err
 	}
 
-	tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return models.Booking{}, err
+	}
 	return result, nil
 }
 
