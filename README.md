@@ -17,7 +17,7 @@ go test -cover ./internal/service/...
 ### Интеграционные тесты
 go test -tags integration -v ./tests/...
 
-## Общее покрытие
+### Общее покрытие
 go test -tags integration -cover -coverpkg=./... -coverprofile=coverage.out ./tests/
 
 ## Детали реализации
